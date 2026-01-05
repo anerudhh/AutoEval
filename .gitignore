@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Model artifacts
+outputs/
+*.bin
+*.pt
+*.safetensors
+
+# Env
+.env
