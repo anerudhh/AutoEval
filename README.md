@@ -1,85 +1,112 @@
-# AutoEval
-AutoEval
+# AutoEval  
+**A Self-Evaluating and Iterative LLM Evaluation System**
 
-A Self-Evaluating and Self-Improving LLM System
+AutoEval is a modular LLM system that improves response quality through structured self-evaluation and refinement.  
+Instead of producing a single answer, the system follows an iterative pipeline where an LLM generates, critiques, refines, and verifies its own outputs.
 
-AutoEval is a multi-stage LLM evaluation and refinement system designed to automatically generate, critique, refine, and verify answers to user queries.
-The project focuses on LLM reasoning quality, hallucination reduction, and iterative improvement, inspired by how humans draft, review, and revise.
+The project is designed to demonstrate LLM systems engineering, evaluation methodology, and prompt-driven agent design, rather than simple model usage or fine-tuning.
 
-This project is built from scratch, is dataset-agnostic, and is intended to demonstrate LLM systems engineering skills rather than just model training.
+---
 
-Project Motivation
+## Motivation
 
-Large Language Models often:
+Large Language Models often produce answers that are:
+- Confident but partially incorrect
+- Incomplete or weakly reasoned
+- Prone to hallucinations
 
-Produce confident but incorrect answers
+AutoEval addresses these limitations by introducing an explicit evaluation loop, similar to human drafting and peer-review workflows.
 
-Miss edge cases or logical gaps
+---
 
-Lack internal self-checking mechanisms
+## System Overview
 
-AutoEval addresses this by introducing a structured evaluation loop, where the model:
+AutoEval operates as a multi-stage pipeline, with each stage implemented as a dedicated agent.
 
-Generates an initial response
-
-Critiques its own output
-
-Refines the answer using the critique
-
-Optionally verifies factual consistency
-
-This mirrors real-world academic and engineering workflows.
-
-System Architecture
 User Task
-   ↓
-Generator Agent  → Draft Answer
-   ↓
-Critic Agent     → Error / Gap Analysis
-   ↓
-Refiner Agent    → Improved Answer
-   ↓
-Verifier Agent   → Consistency & Hallucination Check
-   ↓
+↓
+Generator → Initial Draft
+↓
+Critic → Error and Gap Analysis
+↓
+Refiner → Improved Answer
+↓
+Verifier → Consistency and Correctness Check
+↓
 Final Output
 
+yaml
+Copy code
 
-Each agent is implemented as a separate LLM call with a specialized prompt, enabling modular experimentation.
+Each agent uses a specialized prompt and can be swapped, tuned, or extended independently.
 
-Key Features
+---
 
-Multi-agent evaluation loop
+## Core Components
 
-Prompt-engineered agent roles
+### Generator
+Produces an initial response to the user task using best-effort reasoning.
 
-No dataset required to start
+### Critic
+Analyzes the draft to identify:
+- Logical gaps
+- Missing assumptions
+- Vague or unsupported claims
+- Potential hallucinations
 
-Model-agnostic design
+### Refiner
+Incorporates critique feedback to produce a clearer, more accurate, and better-structured answer.
 
-Supports Unsloth-accelerated models
+### Verifier (Optional)
+Checks the refined output for internal consistency and factual reliability.
 
-Easy to extend into RAG or fine-tuning
+---
 
-Tech Stack
+## Example Workflow
 
-Python
+**Input**
+Explain backpropagation to a beginner.
 
-Google Colab
+yaml
+Copy code
 
-Hugging Face Transformers
+**Processing**
+1. Generate an initial explanation  
+2. Critique vague or incomplete gradient-flow reasoning  
+3. Refine the explanation with clearer intuition  
+4. Verify conceptual correctness  
 
-Unsloth (fast LLM loading and LoRA fine-tuning)
+**Result**  
+A significantly improved explanation with reduced ambiguity and stronger reasoning.
 
-TRL (optional, for supervised fine-tuning)
+---
 
-JSON / JSONL for data storage
+## Evaluation Strategy (Planned)
 
-Project Structure
+AutoEval is designed to support both qualitative and quantitative evaluation:
+
+- Human preference comparison between baseline and AutoEval outputs
+- Self-critique effectiveness
+- Answer improvement score
+- Hallucination reduction rate
+
+---
+
+## Technical Stack
+
+- Python  
+- Google Colab  
+- Hugging Face Transformers  
+- Unsloth (fast model loading and LoRA fine-tuning)  
+- TRL (optional, for supervised fine-tuning)  
+- JSON / JSONL for structured data storage  
+
+---
+
+## Project Structure
+
+```text
 AutoEval/
-│
-├── data/
-│   ├── train.jsonl        # optional, generated later
-│   └── val.jsonl
 │
 ├── agents/
 │   ├── generator.py
@@ -93,93 +120,32 @@ AutoEval/
 │   ├── refiner_prompt.txt
 │   └── verifier_prompt.txt
 │
-├── pipeline.py            # orchestration logic
-├── inference.py           # run AutoEval on new tasks
-├── train_lora.py          # optional fine-tuning
+├── data/
+│   ├── train.jsonl
+│   └── val.jsonl
+│
+├── pipeline.py
+├── inference.py
+├── train_lora.py
 └── README.md
+```
+---
 
-How It Works
-Generator Agent
+## Design Principles
 
-Takes the user task
+- Model-agnostic architecture
+- Dataset-independent initialization
+- Modular agent design
+- Evaluation-driven improvement
 
-Produces a direct, best-effort answer
+---
 
-Critic Agent
+## Future Extensions
 
-Reviews the draft
+- Retrieval-Augmented Generation (RAG)
+- Automatic dataset creation from critiques
+- Reinforcement Learning from AI Feedback (RLAIF)
+- Fine-tuned LoRA adapters using Unsloth
+- Web interface with traceable evaluation steps
 
-Identifies:
-
-Logical gaps
-
-Missing reasoning
-
-Vague claims
-
-Potential hallucinations
-
-Refiner Agent
-
-Uses critique feedback
-
-Produces a clearer and more accurate answer
-
-Verifier Agent (Optional)
-
-Checks internal consistency
-
-Flags unsupported claims
-
-Prepares output for production use
-
-Example Task
-
-Input
-
-Explain backpropagation to a beginner.
-
-
-Output
-
-Initial explanation
-
-Critique highlighting vague gradient flow
-
-Refined explanation with clearer intuition
-
-Verification confirming correctness
-
-Evaluation Metrics (Planned)
-
-Human preference comparison
-
-Self-critique quality
-
-Answer improvement score
-
-Hallucination reduction rate
-
-Future Extensions
-
-Retrieval-Augmented Generation (RAG)
-
-Automatic dataset generation using critiques
-
-Reinforcement Learning from AI Feedback (RLAIF)
-
-Fine-tuned LoRA adapters via Unsloth
-
-Web interface with live evaluation traces
-
-Learning Outcomes
-
-This project demonstrates:
-
-LLM system design
-
-Prompt engineering at scale
-
-Evaluation-driven AI pipelines
-
-Practical generative AI engineering
+---
