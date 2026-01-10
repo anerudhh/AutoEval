@@ -130,7 +130,34 @@ AutoEval/
 └── README.md
 ```
 ---
+## Running AutoEval
+Option 1: Run locally (CPU / mock mode)
 
+This mode runs the full pipeline without requiring a GPU.
+Model calls fall back to a safe mock mode, allowing development, testing, and logging.
+
+export PYTHONPATH=src
+python scripts/run_autoeval.py --task "Explain Bayes theorem like I'm 10."
+
+Expected behavior:
+Pipeline runs end-to-end
+Outputs are generated in mock mode
+Logs are written to data/runs.jsonl
+
+Option 2: Run with real model inference (GPU – recommended)
+
+For real LLM outputs, run AutoEval in a GPU-enabled environment such as Google Colab.
+
+Typical workflow:
+Clone or upload the repository to Colab
+Install dependencies
+Run the same command as above (no code changes required)
+
+python scripts/run_autoeval.py --task "Explain Bayes theorem like I'm 10."
+
+When a compatible GPU is available, AutoEval automatically uses Unsloth + LLaMA for real inference
+
+---
 ## Design Principles
 
 - Model-agnostic architecture
