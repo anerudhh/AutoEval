@@ -1,0 +1,5 @@
+langgraph>=1.0
+langsmith>=0.4
+torch
+# GPU inference (optional; falls back to mock mode without it):
+# unsloth

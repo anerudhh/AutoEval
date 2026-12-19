@@ -158,6 +158,55 @@ python scripts/run_autoeval.py --task "Explain Bayes theorem like I'm 10."
 When a compatible GPU is available, AutoEval automatically uses Unsloth + LLaMA for real inference
 
 ---
+## LangGraph Loop
+
+The pipeline runs as a LangGraph state machine (`src/autoeval/graph.py`) instead of a fixed sequence:
+
+```text
+START -> generate -> critique --(actionable)--> refine -> verify --(stop)--> finalize -> END
+                       ^   \--(clean critique)----------^   |
+                       +--------------(retry)----------------+
+```
+
+- **Typed shared state**: `AutoEvalState` (`src/autoeval/state.py`) is a `TypedDict`. `history` (one record per cycle) and `prompts` use an `operator.add` reducer, so they build up over the run.
+- **Conditional edges**:
+  - `route_after_critique` skips the rewrite when the critic reports `- None` in every section.
+  - `route_after_verify` loops back to `critique` until it is time to stop. On a retry, the critic is also given the verifier's feedback.
+- **Termination**: the verifier ends with `VERDICT: PASS|FAIL`. The loop stops with a `stop_reason` of:
+  - `verified`: the verdict is PASS.
+  - `no_progress`: the refiner returned the answer unchanged.
+  - `max_retries`: `1 + max_retries` cycles have run (default `max_retries=2`).
+
+  A missing or unreadable verdict counts as a failure. A `recursion_limit` worked out from `max_retries` is a hard backstop.
+
+```bash
+python scripts/run_autoeval.py --task "Explain Bayes theorem like I'm 10." --max_retries 3
+```
+
+### LangSmith tracing
+
+```bash
+export LANGSMITH_TRACING=true
+export LANGSMITH_API_KEY=<your key>
+export LANGSMITH_PROJECT=autoeval   # optional, default "autoeval"
+```
+
+Or pass `--trace` / `--no_trace` / `--langsmith_project NAME` to the script. Each task shows up as one `autoeval` trace:
+- a child run for every node and routing decision;
+- a nested `llm` run for every model call, with its node, iteration and sampling settings;
+- metadata for the task, `max_retries` and the LLM mode.
+
+If tracing is requested without an API key, tracing is turned off and a warning is printed.
+
+In mock mode (no GPU/Unsloth), the verifier never prints a verdict, so every run uses up all its retries and ends with `max_retries`.
+
+### Tests
+
+```bash
+pip install pytest && python -m pytest tests
+```
+
+---
 ## Design Principles
 
 - Model-agnostic architecture
