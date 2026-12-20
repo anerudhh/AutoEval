@@ -1,6 +1,6 @@
 
 import re
-from typing import Dict, List
+from typing import Dict, List, Literal
 
 
 _SECTION_TITLES = [
@@ -60,3 +60,43 @@ def parse_critique(critique_text: str) -> Dict[str, List[str]]:
         "risky_claims": sections["Risky/possibly false claims"],
         "rewrite_instructions": sections["Rewrite instructions"],
     }
+
+
+# ---------------------------------------------------------------------------
+# Loop-control helpers (used by the LangGraph critique-refine-verify loop)
+# ---------------------------------------------------------------------------
+
+Verdict = Literal["pass", "fail", "unknown"]
+
+_VERDICT_RE = re.compile(r"VERDICT\s*[:\-]\s*\**\s*(PASS|FAIL)\b", re.IGNORECASE)
+
+_NONE_LIKE = {
+    "none", "n/a", "na", "nothing", "no issues", "no issues found",
+    "nothing to report", "no missing details", "no risky claims",
+    "no changes needed", "no changes", "-",
+}
+
+
+def parse_verdict(verification_text: str) -> Verdict:
+    """
+    Extract the verifier's verdict. The last "VERDICT: PASS|FAIL" wins.
+    Anything unparseable is "unknown", which the loop treats as not passing.
+    """
+    matches = _VERDICT_RE.findall(verification_text or "")
+    if not matches:
+        return "unknown"
+    return "pass" if matches[-1].upper() == "PASS" else "fail"
+
+
+def _is_none_like(bullet: str) -> bool:
+    return bullet.strip().strip(".").strip().lower() in _NONE_LIKE
+
+
+def is_clean_critique(structured: Dict[str, List[str]]) -> bool:
+    """
+    True when the critic explicitly reported nothing to fix: at least one
+    bullet was parsed and every bullet is a "None"-style placeholder.
+    An unparseable critique (no bullets at all) is NOT clean.
+    """
+    bullets = [b for items in structured.values() for b in items]
+    return bool(bullets) and all(_is_none_like(b) for b in bullets)

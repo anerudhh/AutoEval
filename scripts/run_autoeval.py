@@ -7,6 +7,8 @@ from typing import List
 
 from autoeval.pipeline import AutoEvalPipeline
 from autoeval.io import append_jsonl, now_iso
+from autoeval.graph import DEFAULT_MAX_RETRIES
+from autoeval.tracing import configure_tracing
 
 
 def load_tasks_from_file(path: str) -> List[str]:
@@ -29,7 +31,7 @@ def make_sft_example(prompt: str, completion: str) -> dict:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run AutoEval (Day 3).")
+    parser = argparse.ArgumentParser(description="Run AutoEval (LangGraph critique-refine-verify loop).")
     parser.add_argument("--task", type=str, default=None, help="Single task to run.")
     parser.add_argument("--tasks_file", type=str, default=None, help="Path to a .txt file with one task per line.")
     parser.add_argument("--seed", type=int, default=42)
@@ -38,7 +40,21 @@ def main():
     parser.add_argument("--train_path", type=str, default="data/train.jsonl")
     parser.add_argument("--val_path", type=str, default="data/val.jsonl")
     parser.add_argument("--val_ratio", type=float, default=0.1)
+    parser.add_argument(
+        "--max_retries", type=int, default=DEFAULT_MAX_RETRIES,
+        help="Extra critique-refine-verify cycles allowed after the first failed verification.",
+    )
+    trace = parser.add_mutually_exclusive_group()
+    trace.add_argument("--trace", dest="trace", action="store_true", default=None,
+                       help="Enable LangSmith tracing (needs LANGSMITH_API_KEY).")
+    trace.add_argument("--no_trace", dest="trace", action="store_false",
+                       help="Disable LangSmith tracing even if the environment enables it.")
+    parser.add_argument("--langsmith_project", type=str, default=None,
+                        help="LangSmith project name (default: $LANGSMITH_PROJECT or 'autoeval').")
     args = parser.parse_args()
+
+    tracing_on = configure_tracing(enabled=args.trace, project=args.langsmith_project)
+    print(f"LangSmith tracing: {'on' if tracing_on else 'off'}")
 
     random.seed(args.seed)
 
@@ -47,7 +63,7 @@ def main():
 
     tasks = [args.task] if args.task else load_tasks_from_file(args.tasks_file)
 
-    pipeline = AutoEvalPipeline()
+    pipeline = AutoEvalPipeline(max_retries=args.max_retries)
 
     # If dataset mode: clear old files so each run is clean
     if args.make_dataset:
@@ -85,6 +101,9 @@ def main():
                 append_jsonl(args.train_path, example)
 
         # Print summary (not too spammy)
+        print(f"\n--- Loop: {result['iterations']} cycle(s), verdict={result['verdict']}, "
+              f"stop_reason={result['stop_reason']} ---")
+
         print("\n--- Refined Answer ---")
         print(result["refined_answer"][:1200])
 
